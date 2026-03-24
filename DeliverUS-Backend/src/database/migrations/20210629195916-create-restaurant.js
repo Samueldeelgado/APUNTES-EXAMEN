@@ -1,11 +1,11 @@
 module.exports = {
-  up: async (queryInterface, Sequelize) => {
-    await queryInterface.createTable('Restaurants', {
-      id: {
-        allowNull: false,
-        autoIncrement: true,
-        primaryKey: true,
-        type: Sequelize.INTEGER
+  up: async (queryInterface, Sequelize) => { // ESTO LO CREA Y EL DOWN LO BORRA POR SI QUEREMOS VOLVER ATRÁS
+    await queryInterface.createTable('Restaurants', { // AWAIT ES PARA ESPERAR A QUE SE CREE LA TABLA ANTES DE SEGUIR CON EL CÓDIGO
+      id: { // SON LOS ATIBUTOS DE LA TABLA RESTAURANTS
+        allowNull: false, // NO PUEDE SER NULO
+        autoIncrement: true, // LO IDS SE AUTOINCREMENTAN
+        primaryKey: true, // ES LA CLAVE PRIMARIA
+        type: Sequelize.INTEGER // EL TIPO DE DATO ES ENTERO
       },
       name: {
         allowNull: false,
@@ -27,7 +27,7 @@ module.exports = {
       },
       shippingCosts: {
         allowNull: false,
-        defaultValue: 0.0,
+        defaultValue: 0.0, // ES EL VALOR POR DEFECTO SI NO SE PROPORCIONA UNO, QUE PODRA SER NULL ENTONCES
         type: Sequelize.DOUBLE
       },
       averageServiceMinutes: {
@@ -48,39 +48,40 @@ module.exports = {
       },
       status: {
         type: Sequelize.ENUM,
-        values: [
-          'online',
+        values: [ // ASI SE DEFINE UN ENUMERADO EN SEQUELIZE, CON LOS VALORES PERMITIDOS
+          'online', 
           'offline',
           'closed',
           'temporarily closed'
         ],
         defaultValue: 'offline'
       },
-      createdAt: {
+      createdAt: { // ESTO HAY QUE PONERLO SI O SI, PORQUE SEQUELIZE LO NECESITA PARA SABER CUANDO SE CREO EL REGISTRO, 
+      // Y ASI PODER ORDENAR POR FECHA DE CREACION SI QUEREMOS
+        allowNull: false,
+        type: Sequelize.DATE,
+        defaultValue: new Date() // LA FECHA ACTUAL
+      },
+      updatedAt: { 
         allowNull: false,
         type: Sequelize.DATE,
         defaultValue: new Date()
       },
-      updatedAt: {
-        allowNull: false,
-        type: Sequelize.DATE,
-        defaultValue: new Date()
-      },
-      userId: {
+      userId: { // SON LAS CLAVES FORANEAS, 
         allowNull: false,
         type: Sequelize.INTEGER,
-        onDelete: 'CASCADE',
+        onDelete: 'CASCADE', // SI SE BORRA EL USUARIO, SE BORRA EL RESTAURANTE TAMBIEN
         references: {
           model: {
-            tableName: 'Users'
+            tableName: 'Users' // INDICAMOS QUE ES FORANEA A LA CLAVE PRIMARIA DE LA TABLA USERS, QUE ES EL ID
           },
-          key: 'id'
+          key: 'id' // LA CLAVE PRIMARIA DE LA TABLA USERS
         }
       },
-      restaurantCategoryId: {
+      restaurantCategoryId: { // OTRA VEZ EL MISMO PATRON 
         allowNull: false,
         type: Sequelize.INTEGER,
-        references: {
+        references: { 
           model: {
             tableName: 'RestaurantCategories'
           },
@@ -89,7 +90,8 @@ module.exports = {
       }
     })
   },
-  down: async (queryInterface, Sequelize) => {
+  down: async (queryInterface, Sequelize) => { // POR SI QUEREMOS VOLVER ATRAS 
+    // PARA EJECUTAR ESTO, TENDRIAMOS QUE HACER NPM RUN DB:MIGRATE:UNDO, Y SE BORRARIA LA TABLA RESTAURANTS
     await queryInterface.dropTable('Restaurants')
   }
 }

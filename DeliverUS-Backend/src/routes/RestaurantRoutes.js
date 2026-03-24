@@ -9,58 +9,63 @@ import * as RestaurantMiddleware from '../middlewares/RestaurantMiddleware.js'
 import { handleFilesUpload } from '../middlewares/FileHandlerMiddleware.js'
 import { Restaurant } from '../models/models.js'
 
-const loadFileRoutes = function (app) {
-  app.route('/restaurants')
-    .get(
-      RestaurantController.index)
-    .post(
-      isLoggedIn,
-      hasRole('owner'),
-      handleFilesUpload(['logo', 'heroImage'], process.env.RESTAURANTS_FOLDER),
-      RestaurantValidation.create,
-      handleValidation,
-      RestaurantController.create)
+// LAS VALIDACIONES ESTAN EN LA RUTA --> src/controllers/validation/RestaurantValidation.js
+// LOS MIDDLEWARES ESTAN EN LA RUTA --> src/middlewares/RestaurantMiddleware.js
 
-  app.route('/restaurants/:restaurantId')
+const loadFileRoutes = function (app) { 
+  app.route('/restaurants') // ESTA RUTA SIRVE PARA OBTENER TODOS LOS RESTAURANTES O PARA CREAR UN NUEVO RESTAURANTE, DEPENDE DEL METODO HTTP QUE SE USE (GET O POST)
+    .get( // DEL GET SE ENCARGA EL INDEX (EL CONTROLADOR)
+      RestaurantController.index)
+    .post( // DEL POST SE ENCARGA EL CREATE (EL CONTROLADOR) PERO ANTES PASA POR MIDDLEWARES, QUE SON COMO CHECKERS
+      isLoggedIn,
+      hasRole('owner'), // SOLO LOS USUARIOS CON ROL DE OWNER PUEDEN CREAR RESTAURANTES
+      handleFilesUpload(['logo', 'heroImage'], process.env.RESTAURANTS_FOLDER), // ESTO ES PARA MANEJAR LA SUBIDA DE ARCHIVOS
+      RestaurantValidation.create, // REGLAS DE VALIDACION YA DEFINIDAS EN EL RESTAURANTVALIDATION.JS. SON SIMPLES NORMAS
+      handleValidation, // TRABAJA CON LO DE ARRIBA, PERO SI HAY UN ERROR DE VALIDACION, LO MANEJA Y DEVUELVE UN ERROR 400 CON LOS ERRORES DE VALIDACION
+      RestaurantController.create) // LLAMA AL FIN AL CONTROLADOR PARA CREAR EL RESTAURANTE Y GUARDARLO REALMENTE
+
+  app.route('/restaurants/:restaurantId') // ESTA RUTA, A DIFERENCIA DE LA OTRA, PUEDE BUSCAR UN RESTAURANTE EN PARTICULAR
     .get(
-      checkEntityExists(Restaurant, 'restaurantId'),
+      checkEntityExists(Restaurant, 'restaurantId'), // UN MIDDLEWARE PARA VER SI EL RESTAURANTE EXISTE, SI NO EXISTE DEVUELVE UN ERROR 404
       RestaurantController.show)
-    .put(
+    .put( // EL PUT ES PARA ACTUALIZAR 
       isLoggedIn,
       hasRole('owner'),
-      checkEntityExists(Restaurant, 'restaurantId'),
-      RestaurantMiddleware.checkRestaurantOwnership,
+      checkEntityExists(Restaurant, 'restaurantId'), // RESTAURANT ES EL MODELO Y RESTAURANTID ES EL PARAMETRO QUE SE USA EN LA RUTA
+                                                     // ES UN MIDDLEWARE GENERICO QUE SE PUEDE USAR PARA CUALQUIER MODELO
+                                                     // SIEMPRE QUE ACTUALICEMOS UN ID EN ESPECIFICO, HAY QUE VER SI ESE ID EXISTE EN LA BASE DE DATOS
+      RestaurantMiddleware.checkRestaurantOwnership, // ES UN MIDLLEWARE ESPECIFICO PARA RESTAURANTES
       handleFilesUpload(['logo', 'heroImage'], process.env.RESTAURANTS_FOLDER),
-      RestaurantValidation.update,
+      RestaurantValidation.update, // SIGUE SIENDO UN MIDDLEWARE 
       handleValidation,
       RestaurantController.update)
     .delete(
-      isLoggedIn,
-      hasRole('owner'),
-      checkEntityExists(Restaurant, 'restaurantId'),
-      RestaurantMiddleware.restaurantHasNoOrders,
-      RestaurantMiddleware.checkRestaurantOwnership,
-      RestaurantController.destroy)
+      isLoggedIn, // TIENES QUE ESTAR LOGUEADO PARA ELIMINAR UN RESTAURANTE
+      hasRole('owner'), // SOLO PUEDES HACER ESTO SI ERES EL PROPIETARIO
+      checkEntityExists(Restaurant, 'restaurantId'), // SI EXITE ENTONCES PASA AL SIGUIENTE MIDDLEWARE, SI NO EXISTE DEVUELVE UN ERROR 404
+      RestaurantMiddleware.restaurantHasNoOrders, // ¿ TIENE PEDIDOS ? PORQUE SI TIENE, NO SE PUEDE ELIMINAR
+      RestaurantMiddleware.checkRestaurantOwnership, // ¿ ES TUYO ?
+      RestaurantController.destroy) // SI CUMPLE CON LAS CONDICIONES, SE BORRA
 
-  app.route('/restaurants/:restaurantId/orders')
+  app.route('/restaurants/:restaurantId/orders') // PEDIDOS DE UN RESTAURANTE EN PARTICULAR
     .get(
       isLoggedIn,
       hasRole('owner'),
       checkEntityExists(Restaurant, 'restaurantId'),
       RestaurantMiddleware.checkRestaurantOwnership,
-      OrderController.indexRestaurant)
+      OrderController.indexRestaurant) // EL CONTROLADOR ENCARGADO DE OBTENER LOS PEDIDOS DE UN RESTAURANTE EN PARTICULAR
 
-  app.route('/restaurants/:restaurantId/products')
+  app.route('/restaurants/:restaurantId/products') // PRODUCTOS DE UN RESTAURANTE EN PARTICULAR
     .get(
       checkEntityExists(Restaurant, 'restaurantId'),
-      ProductController.indexRestaurant)
+      ProductController.indexRestaurant) // EL CONTROLADOR ENCARGADO DE OBTENER LOS PRODUCTOS DE UN RESTAURANTE EN PARTICULAR
 
-  app.route('/restaurants/:restaurantId/analytics')
+  app.route('/restaurants/:restaurantId/analytics') // ANALYTICS DE UN RESTAURANTE EN PARTICULAR, COMO EL TIEMPO PROMEDIO DE SERVICIO
     .get(
       isLoggedIn,
       hasRole('owner'),
       checkEntityExists(Restaurant, 'restaurantId'),
       RestaurantMiddleware.checkRestaurantOwnership,
-      OrderController.analytics)
+      OrderController.analytics) // ESTO ESTA EXPLICADO EN EL CONTROLADOR DE PEDIDOS
 }
 export default loadFileRoutes
