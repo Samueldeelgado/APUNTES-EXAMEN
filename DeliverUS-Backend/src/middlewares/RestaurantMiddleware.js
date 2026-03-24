@@ -72,11 +72,16 @@ const checkCustomerHasNotReviewed = async (req, res, next) => { // QUE NO HA DEJ
 }
 
 const checkReviewOwnership = async (req, res, next) => {
-  const review = await Review.findByPk(req.params.reviewId)
-  if (review.customerId !== req.user.id) {
-    return res.status(403).json({ message: 'You do not have permission to modify this review.' })
+  try {
+    const review = await Review.findByPk(req.params.reviewId)
+    // Cuidado aquí: asegúrate de usar el nombre exacto de tu columna (userId o customerId)
+    if (review.userId === req.user.id) {
+      return next()
+    }
+    return res.status(403).send('You do not have permission to modify this review.')
+  } catch (err) {
+    return res.status(500).send(err.message)
   }
-  next()
 }
 
 const checkReviewBelongsToRestaurant = async (req, res, next) => {

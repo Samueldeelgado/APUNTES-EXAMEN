@@ -67,5 +67,42 @@ const loadFileRoutes = function (app) {
       checkEntityExists(Restaurant, 'restaurantId'),
       RestaurantMiddleware.checkRestaurantOwnership,
       OrderController.analytics) // ESTO ESTA EXPLICADO EN EL CONTROLADOR DE PEDIDOS
+
+  app.route('/restaurants/:restaurantId/reviews')
+    .get(
+      checkEntityExists(Restaurant, 'restaurantId'),
+      ReviewController.index)
+    .post(
+      isLoggedIn,
+      hasRole('customer'),
+      checkEntityExists(Restaurant, 'restaurantId'),
+      userHasPlacedOrderInRestaurant,
+      checkCustomerHasNotReviewed,
+      ReviewValidation.create,
+      handleValidation,
+      ReviewController.create)
+
+  app.route('/restaurants/:restaurantId/reviews/:reviewId') // ESTOS SON LOS DE REVIEW YA
+    .put(
+      isLoggedIn,
+      hasRole('customer'),
+      checkEntityExists(Restaurant, 'restaurantId'),
+      checkEntityExists(Review, 'reviewId'),
+      checkReviewOwnership,
+      checkReviewBelongsToRestaurant,
+      ReviewValidation.update,
+      handleValidation,
+      ReviewController.update)
+    .delete(
+      isLoggedIn,
+      hasRole('customer'),
+      checkEntityExists(Restaurant, 'restaurantId'),
+      checkEntityExists(Review, 'reviewId'),
+      checkReviewOwnership,
+      checkReviewBelongsToRestaurant,
+      ReviewController.destroy)
 }
+}
+
+
 export default loadFileRoutes
